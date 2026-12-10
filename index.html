@@ -11,111 +11,116 @@
 <link rel="icon" href="icon-192.png">
 <title>読書ログ</title>
 <meta name="claude:search" content="ジャンルごとに読んだ本を記録し、段階的な読書目標の達成度を追う読書記録アプリ。本ごとに表紙、リンク、理解度、読んだ回数、ファクトとメモを残し、キャプチャ画像から文字を抽出できる。表紙が並ぶ本棚のような画面で、ブクログや読書メーターに近い個人用の読書管理ツール。">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Old+Mincho:wght@600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: 静かで個人的。自分だけの書斎ノート
-   IDEA: 図書館の貸出カードと本棚。表紙が並び、ジャンルは棚の札
-   PICTURE: 挑戦中の目標カード（大きな進捗）と、表紙の並ぶ棚
-   COLOUR and TYPE: 白地、墨色、藍(ビジネス)と青緑(教養)、朱の差し色 / 見出しZen Old Mincho、本文Zen Kaku Gothic New
-   LAYOUT: 720px幅の1カラム。スマホ前提、上から目標→検索→棚札→表紙棚 */
+/* v2 — Apple.comの考え方：余白、無彩色、大きく太い見出し、角丸のグレータイル、青のリンク、シェブロン
+   フォント：游ゴシック（ない端末ではヒラギノ角ゴ／システムフォント） */
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#12141a);--ink:light-dark(#1b1c21,#eceae6);--sub:light-dark(#62656f,#a3a6ae);
---line:light-dark(#e4e4e8,#2a2d36);--card:light-dark(#f5f5f7,#1b1e26);
---biz:light-dark(#2b3a8c,#8f9df0);--lib:light-dark(#137a6b,#5fcab6);--acc:#e8452c;
---goal:light-dark(#2b3a8c,#1d2552)}
+--bg:light-dark(#ffffff,#000000);--alt:light-dark(#f5f5f7,#1c1c1e);--ink:light-dark(#1d1d1f,#f5f5f7);--sub:light-dark(#6e6e73,#a1a1a6);
+--line:light-dark(#d2d2d7,#38383a);--link:light-dark(#0066cc,#2997ff);--acc:light-dark(#0071e3,#0a84ff);
+--biz:light-dark(#3a4a9f,#6d7fe0);--lib:light-dark(#1f7a6c,#4cc2ad);--danger:light-dark(#e30000,#ff453a);
+--tile:light-dark(#1d1d1f,#1c1c1e);--tileInk:#f5f5f7}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
-.app{max-width:720px;margin:0 auto;padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) 96px max(16px,env(safe-area-inset-left))}
-h1,h2,.mincho{font-family:"Zen Old Mincho",serif;font-weight:700;line-height:1.2;text-wrap:balance}
-h1{font-size:30px;margin:6px 0 4px}h2{font-size:20px;margin:28px 0 12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 "Yu Gothic","YuGothic","游ゴシック体","游ゴシック",-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+.app{max-width:720px;margin:0 auto;padding:env(safe-area-inset-top) max(20px,env(safe-area-inset-right)) 110px max(20px,env(safe-area-inset-left))}
+h1,h2{font-weight:700;line-height:1.15;letter-spacing:-.01em;text-wrap:balance}
+h1{font-size:34px;margin:4px 0 6px}h2{font-size:22px;margin:36px 0 14px}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer}
-a{color:inherit}.btn{white-space:nowrap}
+button{cursor:pointer}a{color:inherit;text-decoration:none}.btn{white-space:nowrap}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.top{display:flex;align-items:center;gap:8px;min-height:60px;position:sticky;top:0;background:var(--bg);z-index:5}
-.top .t{flex:1;font-weight:700;font-size:15px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ib{width:44px;height:44px;border:0;background:none;border-radius:12px;display:grid;place-items:center;font-size:20px}
-.ib:hover{background:var(--card)}
-.btn{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:700}
-.btn.p{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.btn.d{color:var(--acc)}
-.muted{color:var(--sub);font-size:14px}
-/* goal */
-.goal{display:block;width:100%;text-align:left;border:0;border-radius:20px;padding:20px;background:var(--goal);color:#fff;position:relative;overflow:hidden}
-.goal .k{font-size:13px;opacity:.8}.goal .l{font-family:"Zen Old Mincho",serif;font-size:24px;line-height:1.3;margin:4px 0 14px;text-wrap:balance}
-.goal .row{display:flex;align-items:end;gap:12px}.goal .n{font-size:44px;font-weight:700;line-height:1}.goal .n small{font-size:16px;opacity:.8}
-.goal .steps{display:flex;gap:4px;margin-top:14px}.goal .steps i{flex:1;height:6px;border-radius:3px;background:#ffffff40}.goal .steps i.on{background:#fff}.goal .steps i.cur{background:var(--acc)}
-.goal .bar{flex:1;height:10px;border-radius:5px;background:#ffffff33;margin-bottom:8px}.goal .bar b{display:block;height:100%;border-radius:5px;background:var(--acc)}
-.goal .go{position:absolute;right:16px;top:16px;font-size:13px;opacity:.85}
+.chev{width:1em;height:1em;flex:none;display:inline-block;vertical-align:-.12em}
+.top{display:flex;align-items:center;gap:4px;min-height:56px;position:sticky;top:0;z-index:5;margin:0 -8px;padding:0 4px;
+  background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+.top .t{flex:1;font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .bk{display:flex;align-items:center;gap:2px;color:var(--link);font-size:17px;min-height:44px;padding:0 6px;flex:1;min-width:0;white-space:nowrap;overflow:hidden}
+.top .bk .chev{width:22px;height:22px}
+.ib{width:44px;height:44px;border:0;background:none;border-radius:50%;display:grid;place-items:center;font-size:20px;color:var(--ink)}
+.ib:hover{background:var(--alt)}.ib:disabled{opacity:.3}
+.btn{min-height:44px;padding:0 20px;border-radius:999px;border:0;background:var(--alt);font-weight:700;font-size:15px}
+.btn.p{background:var(--acc);color:#fff}
+.btn.d{background:none;color:var(--danger)}
+.muted{color:var(--sub);font-size:14px;font-weight:500}
+.cnt{color:var(--sub);font-weight:500;font-size:.68em;margin-left:.4em;white-space:nowrap;letter-spacing:0}
+/* goal tile */
+.goal{display:block;border-radius:22px;padding:22px 20px 24px;background:var(--tile);color:var(--tileInk)}
+.goal .k{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:#a1a1a6;font-weight:700}
+.goal .k b{color:var(--tileInk);font-size:15px}
+.goal .lr{display:flex;align-items:center;gap:12px;margin:8px 0 16px}
+.goal .l{flex:1;font-size:24px;font-weight:700;line-height:1.3;text-wrap:balance}
+.goal .lr .chev{width:22px;height:22px;color:#a1a1a6}
+.goal .n{font-size:48px;font-weight:700;line-height:1;letter-spacing:-.02em}.goal .n small{font-size:17px;color:#a1a1a6;font-weight:700;letter-spacing:0;margin-left:4px}
 /* search */
-.search{position:relative;margin:16px 0 4px}.search input{width:100%;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 16px 0 42px;font-size:16px}
-.search span{position:absolute;left:14px;top:12px;color:var(--sub)}
+.search{position:relative;margin:20px 0 0}.search input{width:100%;height:44px;border-radius:12px;border:0;background:var(--alt);padding:0 14px 0 40px;font-size:16px}
+.search svg{position:absolute;left:13px;top:13px;width:18px;height:18px;color:var(--sub)}
 /* genres */
-.cat{display:flex;align-items:baseline;gap:8px;margin:24px 0 10px}.cat h2{margin:0}.cat .muted{margin-left:auto}
-.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-.g{display:block;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 12px;min-height:64px;text-decoration:none;color:inherit}
-.g .nm{font-weight:700;font-size:15px}.g .c{font-size:13px;color:var(--sub);display:flex;justify-content:space-between}
-.mb{height:4px;border-radius:2px;background:var(--line);margin-top:6px}.mb b{display:block;height:100%;border-radius:2px;background:var(--cc)}
-.g.full{border-color:var(--cc)}.g.full .c{color:var(--cc);font-weight:700}
+.cat{margin:36px 0 12px}.cat h2{margin:0}
+.gl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.g{display:block;background:var(--alt);border-radius:16px;padding:12px;min-height:64px}
+.g .nm{font-weight:700;font-size:14px;line-height:1.35;word-break:break-all}
+.g .c{font-size:12px;color:var(--sub);font-weight:700;margin-left:6px;white-space:nowrap;display:inline-block}
+.g.full .c{color:var(--cc)}
 /* shelf */
-.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:14px 12px}
-.bk{display:block;text-decoration:none;color:inherit}
-.cv{aspect-ratio:2/3;border-radius:4px 8px 8px 4px;overflow:hidden;background:var(--card);box-shadow:0 1px 0 var(--line),0 6px 14px -8px #0006;position:relative}
+.shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 14px}
+.bk2{display:block}
+.cv{aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:var(--alt);box-shadow:0 10px 24px -12px #0007;position:relative}
 .cv img{width:100%;height:100%;object-fit:cover;display:block}
-.ph{position:absolute;inset:0;padding:10px 8px 10px 14px;color:#fff;font-family:"Zen Old Mincho",serif;font-size:13px;line-height:1.35;background:var(--cc,#555);overflow:hidden;word-break:break-all}
-.ph::before{content:"";position:absolute;left:5px;top:0;bottom:0;width:2px;background:#ffffff40}
-.bk .tt{font-size:13px;line-height:1.4;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.empty{border:1.5px dashed var(--line);border-radius:16px;padding:24px;text-align:center;color:var(--sub)}
-/* list rows */
-.rows{display:grid;gap:10px}
-.rw{display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:center;padding:10px;border-radius:14px;background:var(--card);text-decoration:none;color:inherit}
-.rw .tt{font-weight:700;line-height:1.4}.rw .u{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub);margin-top:6px}
-.rw .u .mb{flex:1;margin:0;height:6px}.rw .u b{background:var(--cc)}
+.ph{position:absolute;inset:0;padding:12px 10px;color:#fff;font-size:13px;font-weight:700;line-height:1.4;background:var(--cc,#555);overflow:hidden;word-break:break-all}
+.bk2 .tt{font-size:13px;line-height:1.4;margin-top:8px;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.empty{display:block;width:100%;border:1.5px dashed var(--line);background:none;border-radius:18px;padding:28px 20px;text-align:center;color:var(--sub);font-size:15px;line-height:1.7}
+button.empty:hover{border-color:var(--acc);color:var(--acc)}
+.empty .plus{display:block;font-size:30px;line-height:1;color:var(--acc);margin-bottom:8px}
+/* rows */
+.rows{display:grid;gap:0;background:var(--alt);border-radius:18px;padding:4px 14px}
+.rw{display:grid;grid-template-columns:52px 1fr 16px;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.rw:last-child{border-bottom:0}
+.rw .tt{font-weight:700;line-height:1.4}.rw .u{font-size:13px;color:var(--sub);margin-top:2px}
+.rw .chev{color:var(--sub);width:16px;height:16px}
 .snip{font-size:13px;color:var(--sub);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-mark{background:#e8452c33;color:inherit;border-radius:2px}
+mark{background:color-mix(in srgb,var(--acc) 22%,transparent);color:inherit;border-radius:2px}
 /* book detail */
-.hero{display:grid;grid-template-columns:132px 1fr;gap:18px;align-items:start;margin-top:4px}
+.hero{display:grid;grid-template-columns:128px 1fr;gap:20px;align-items:start;margin-top:8px}
 .hero .cv{cursor:pointer}
-.ti{width:100%;border:0;border-bottom:1px solid transparent;background:none;font-family:"Zen Old Mincho",serif;font-weight:700;font-size:24px;line-height:1.3;padding:2px 0;resize:none;field-sizing:content}
-.ti:hover,.ti:focus{border-bottom-color:var(--line);outline:none}
-.fld{display:grid;gap:6px;margin-top:14px}.fld>label,.lb{font-size:13px;color:var(--sub);font-weight:500}
-.in{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px;font-size:16px}
-.lk{display:flex;gap:8px}.lk a{flex:none;display:grid;place-items:center;padding:0 14px;border-radius:12px;background:var(--card);text-decoration:none;color:inherit;font-size:14px;font-weight:700;min-height:44px}
-.und{display:flex;align-items:center;gap:12px}.und output{font-size:28px;font-weight:700;min-width:3.2em;text-align:right;white-space:nowrap}
-input[type=range]{flex:1;accent-color:var(--cc);height:44px}
-.ct{display:flex;align-items:center;gap:6px}.ct button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:20px}
-.ct output{font-size:28px;font-weight:700;min-width:2.2em;text-align:center}
-.sec{margin-top:26px;border-top:1px solid var(--line);padding-top:16px}
-.sec .hd{display:flex;align-items:center;gap:8px}.sec .hd h2{margin:0;flex:1}
-textarea.in{min-height:140px;line-height:1.7;resize:vertical}
-.imgs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.imgs div{position:relative}
-.imgs img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:zoom-in;display:block}
+.ti{width:100%;border:0;background:none;font-weight:700;font-size:26px;line-height:1.3;padding:2px 0;resize:none;field-sizing:content;letter-spacing:-.01em}
+.ti:focus{outline:none;background:var(--alt);border-radius:8px}
+.fld{display:grid;gap:8px;margin-top:20px}.fld>label,.lb{font-size:13px;color:var(--sub);font-weight:700}
+.in{width:100%;min-height:44px;border:0;border-radius:12px;background:var(--alt);padding:10px 14px;font-size:16px}
+select.in{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--sub) 50%),linear-gradient(135deg,var(--sub) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px}
+.lk{display:flex;gap:8px}.lk a{flex:none;display:flex;align-items:center;gap:2px;padding:0 6px;color:var(--link);font-size:15px;min-height:44px}
+.und{display:flex;align-items:center;gap:14px}.und output{font-size:30px;font-weight:700;min-width:3.2em;text-align:right;white-space:nowrap}
+input[type=range]{flex:1;accent-color:var(--acc);height:44px}
+.ct{display:flex;align-items:center;gap:8px}.ct button{width:44px;height:44px;border-radius:50%;border:0;background:var(--alt);font-size:22px}
+.ct output{font-size:30px;font-weight:700;min-width:2em;text-align:center}
+.sec{margin-top:32px}
+.sec .hd{display:flex;align-items:center;gap:8px;margin-bottom:10px}.sec .hd h2{margin:0;flex:1}
+.sec .hd .btn{background:none;color:var(--link);padding:0 4px}
+textarea.in{min-height:150px;line-height:1.75;resize:vertical}
+.imgs{display:flex;gap:10px;flex-wrap:wrap}.imgs:not(:empty){margin-bottom:10px}.imgs div{position:relative}
+.imgs img{width:84px;height:84px;object-fit:cover;border-radius:12px;cursor:zoom-in;display:block}
 .imgs button{position:absolute;right:-6px;top:-6px;width:26px;height:26px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:14px;line-height:1}
-.st{font-size:13px;color:var(--acc);min-height:20px;margin-top:6px}
+.st{font-size:13px;color:var(--acc);min-height:0}.st:not(:empty){margin-bottom:8px}
 /* goals & settings */
-.gi{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
-.gi.cur{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
-.gi .h{display:flex;gap:10px;align-items:center}.gi .no{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--card);font-weight:700;font-size:14px;flex:none}
+.gi{background:var(--alt);border-radius:18px;padding:16px;margin-bottom:10px}
+.gi.cur{box-shadow:0 0 0 2px var(--acc)}
+.gi .h{display:flex;gap:12px;align-items:center}.gi .no{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--bg);font-weight:700;font-size:14px;flex:none}
 .gi.done .no{background:var(--ink);color:var(--bg)}.gi.cur .no{background:var(--acc);color:#fff}
-.gi .lab{flex:1;font-weight:700}.gi .bdg{font-size:12px;font-weight:700;color:var(--sub);white-space:nowrap}
-.gi .ed{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.gi .ed select,.gi .ed input{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 8px;font-size:16px}
+.gi .lab{flex:1;font-weight:700}.gi .bdg{font-size:13px;font-weight:700;color:var(--sub);white-space:nowrap}.gi.cur .bdg{color:var(--acc)}
+.gi .ed{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}.gi .ed select,.gi .ed input{min-height:40px;border:0;border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px}
 .gi .ed input{width:72px}
-.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{display:flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding-left:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{display:flex;align-items:center;background:var(--alt);border-radius:999px;padding-left:14px}
 .chip input{border:0;background:none;width:8em;min-height:40px;font-size:15px}.chip button{border:0;background:none;width:40px;height:40px;color:var(--sub)}
-.addr{display:flex;gap:8px;margin-top:10px}
+.addr{display:flex;gap:8px;margin-top:12px}
+.sec>.hd .in{font-size:20px;font-weight:700}
 /* sheet */
-.ov{position:fixed;inset:0;background:#0008;z-index:20;display:flex;align-items:flex-end;justify-content:center}
-.sh{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px 18px 24px}
-@media(min-width:600px){.ov{align-items:center}.sh{border-radius:20px}}
-.sh .cvp{width:110px;margin:8px auto 0;cursor:pointer}
-.big{max-width:96vw;max-height:90vh;border-radius:8px}
-.fab{position:fixed;right:max(16px,calc(50% - 344px));bottom:calc(20px + env(safe-area-inset-bottom));z-index:10;min-height:52px;padding:0 22px;border-radius:999px;border:0;background:var(--acc);color:#fff;font-weight:700;font-size:16px;box-shadow:0 8px 20px -6px #e8452c99}
-.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;max-width:90vw}
-.note{font-size:13px;color:var(--sub);background:var(--card);border-radius:12px;padding:10px 12px;margin-top:10px}
-@media(max-width:420px){.hero{grid-template-columns:104px 1fr}.ti{font-size:20px}h1{font-size:26px}.goal .l{font-size:20px}}
-@media(prefers-reduced-motion:no-preference){.goal .bar b,.mb b{transition:width .5s ease}}
+.ov{position:fixed;inset:0;background:#0006;z-index:20;display:flex;align-items:flex-end;justify-content:center;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.sh{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:22px 20px calc(24px + env(safe-area-inset-bottom))}
+@media(min-width:600px){.ov{align-items:center}.sh{border-radius:22px}}
+.sh .cvp{width:110px;margin:12px auto 0;cursor:pointer}
+.big{max-width:96vw;max-height:90vh;border-radius:10px}
+.fab{position:fixed;right:max(20px,calc(50% - 340px));bottom:calc(22px + env(safe-area-inset-bottom));z-index:10;min-height:50px;padding:0 24px;border-radius:999px;border:0;background:var(--acc);color:#fff;font-weight:700;font-size:16px;box-shadow:0 10px 24px -8px color-mix(in srgb,var(--acc) 70%,transparent)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;max-width:90vw}
+.note{font-size:13px;color:var(--sub);background:var(--alt);border-radius:12px;padding:10px 12px;margin-top:10px}
+@media(max-width:380px){.g{padding:10px}.g .nm{font-size:13px}.hero{grid-template-columns:100px 1fr}.ti{font-size:21px}h1{font-size:28px}.goal .l{font-size:20px}}
+@media(prefers-reduced-motion:no-preference){.ov .sh{animation:up .28s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{transform:translateY(24px);opacity:0}}}
 </style>
 </head>
 <body>
@@ -199,8 +204,10 @@ async function ocr(blob,cb){ocrCb=cb;const base=new URL('./',location.href).href
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
 function cover(b,cls=''){const c=catOf(b.genre);const u=safeUrl(b.cover);
   return `<div class="cv ${cls}" style="--cc:${ccol(c)}"><div class="ph">${esc(b.title||'無題')}</div>${u?`<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">`:''}</div>`}
-function bar(v,m){return `<div class="mb"><b style="width:${Math.round(Math.min(v/m,1)*100)}%"></b></div>`}
-const header=(title,back)=>`<div class="top">${back?`<a class="ib" href="${back}" aria-label="戻る">←</a>`:''}<span class="t">${esc(title)}</span>${back?'':'<a class="ib" href="#settings" aria-label="設定">⚙︎</a>'}</div>`;
+const CHEV_R='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+const CHEV_L='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+const header=(title,back)=>back?`<div class="top"><a class="bk" href="${back}" aria-label="${esc(title)}に戻る">${CHEV_L}<span>${esc(title)}</span></a></div>`
+  :`<div class="top"><span class="t">${esc(title)}</span><a class="ib" href="#settings" aria-label="設定"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a></div>`;
 const sorted=arr=>[...arr].sort((a,b)=>(b.created||0)-(a.created||0));
 
 /* ---------- views ---------- */
@@ -208,23 +215,22 @@ let qtext='';
 function vTop(){
   const gi=curGoal(),g=cfg.goals[gi];
   let goalHtml;
-  if(!cfg.goals.length)goalHtml=`<a class="goal" href="#goals"><div class="k">目標</div><div class="l">目標を設定しましょう</div><span class="go">設定 →</span></a>`;
-  else if(gi<0)goalHtml=`<a class="goal" href="#goals"><div class="k">すべての目標を達成</div><div class="l">${cfg.goals.length}段階すべてクリアしました</div><div class="steps">${cfg.goals.map(()=>'<i class="on"></i>').join('')}</div><span class="go">目標を見る →</span></a>`;
-  else{const p=goalProg(g);goalHtml=`<a class="goal" href="#goals" style="text-decoration:none"><div class="k">挑戦中の目標　${gi+1} / ${cfg.goals.length}</div><div class="l">${esc(g.name||goalLabel(g))}</div>
-    <div class="row"><div class="n">${p.v}<small> / ${p.m}${p.unit}</small></div><div class="bar"><b style="width:${Math.round(p.v/p.m*100)}%"></b></div></div>
-    <div class="steps">${cfg.goals.map((_,i)=>`<i class="${i<gi?'on':i===gi?'cur':''}"></i>`).join('')}</div><span class="go">目標を見る →</span></a>`}
+  if(!cfg.goals.length)goalHtml=`<a class="goal" href="#goals"><div class="k"><span>目標</span></div><div class="lr"><div class="l">目標を設定しましょう</div>${CHEV_R}</div></a>`;
+  else if(gi<0)goalHtml=`<a class="goal" href="#goals"><div class="k"><span>すべての目標を達成</span><b>${cfg.goals.length} / ${cfg.goals.length}</b></div><div class="lr"><div class="l">${cfg.goals.length}段階すべてクリアしました</div>${CHEV_R}</div></a>`;
+  else{const p=goalProg(g);goalHtml=`<a class="goal" href="#goals" aria-label="目標を見る"><div class="k"><span>挑戦中の目標</span><b>${gi+1} / ${cfg.goals.length}</b></div>
+    <div class="lr"><div class="l">${esc(g.name||goalLabel(g))}</div>${CHEV_R}</div>
+    <div class="n">${p.v}<small>/ ${p.m}${p.unit}</small></div></a>`}
   return header('読書ログ')+goalHtml+
-  `<div class="search"><span>⌕</span><input id="q" type="search" placeholder="タイトル・メモ・ファクトを検索" value="${esc(qtext)}" autocomplete="off"></div>`+
-
+  `<div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="タイトル・メモ・ファクトを検索" value="${esc(qtext)}" autocomplete="off" aria-label="検索"></div>`+
   `<div id="res">${qtext?vResults():vHome()}</div><button class="fab" data-act="add">＋ 本を追加</button>`}
 function vHome(){
-  const cats=cfg.cats.map(c=>{const full=c.genres.filter(g=>inGenre(g.id).length>=cfg.target).length;
-    return `<div class="cat"><h2>${esc(c.name)}</h2><span class="muted">${full} / ${c.genres.length} ジャンル達成</span></div>
-    <div class="gl">${c.genres.map(g=>{const n=inGenre(g.id).length;return `<a class="g ${n>=cfg.target?'full':''}" style="--cc:${ccol(c)}" href="#genre-${g.id}"><div class="nm">${esc(g.name)}</div><div class="c"><span>${n} / ${cfg.target}冊</span><span>${n>=cfg.target?'達成':''}</span></div>${bar(n,cfg.target)}</a>`}).join('')}</div>`}).join('');
+  const cats=cfg.cats.map(c=>{const full=c.genres.filter(g=>inGenre(g.id).length>0).length;
+    return `<div class="cat"><h2>${esc(c.name)}<span class="cnt">${full} / ${c.genres.length}</span></h2></div>
+    <div class="gl">${c.genres.map(g=>{const n=inGenre(g.id).length;return `<a class="g ${n>=cfg.target?'full':''}" style="--cc:${ccol(c)}" href="#genre-${g.id}"><div class="nm">${esc(g.name)}<span class="c">${n}/${cfg.target}</span></div></a>`}).join('')}</div>`}).join('');
   const list=sorted(books);
-  return cats+`<h2>読んだ本 <span class="muted">${list.length}冊</span></h2>`+
-    (list.length?`<div class="shelf">${list.map(b=>`<a class="bk" href="#book-${b.id}">${cover(b)}<div class="tt">${esc(b.title||'無題')}</div></a>`).join('')}</div>`
-    :`<div class="empty">まだ本がありません。<br>右下の「＋ 本を追加」から1冊目を登録しましょう。</div>`)}
+  return cats+`<h2>読んだ本<span class="cnt">${list.length}冊</span></h2>`+
+    (list.length?`<div class="shelf">${list.map(b=>`<a class="bk2" href="#book-${b.id}">${cover(b)}<div class="tt">${esc(b.title||'無題')}</div></a>`).join('')}</div>`
+    :`<button class="empty" data-act="add"><span class="plus">＋</span>まだ本がありません。<br>タップして1冊目を追加</button>`)}
 function hl(text,q){const i=text.toLowerCase().indexOf(q.toLowerCase());if(i<0)return '';
   const s=Math.max(0,i-24);return (s?'…':'')+esc(text.slice(s,i))+'<mark>'+esc(text.slice(i,i+q.length))+'</mark>'+esc(text.slice(i+q.length,i+q.length+60))}
 function vResults(){const ql=qtext.toLowerCase();
@@ -234,12 +240,10 @@ function vResults(){const ql=qtext.toLowerCase();
     return row(b,where)}).join('')}</div>`:`<div class="empty">「${esc(qtext)}」に一致する本はありません</div>`)}
 function row(b,snip=''){const c=catOf(b.genre),g=genre(b.genre);
   return `<a class="rw" href="#book-${b.id}" style="--cc:${ccol(c)}">${cover(b)}<div><div class="tt">${esc(b.title||'無題')}</div>
-  ${snip?`<div class="snip">${snip}</div>`:`<div class="muted" style="font-size:13px">${esc(g?.name||'未分類')}・${b.reads||0}回読了</div>`}
-  <div class="u"><span>理解度</span><div class="mb"><b style="width:${b.und||0}%"></b></div><span>${b.und||0}%</span></div></div></a>`}
+  ${snip?`<div class="snip">${snip}</div>`:''}<div class="u">理解度 ${b.und||0}%・${b.reads||0}回読了${snip?'':''}</div></div>${CHEV_R}</a>`}
 function vGenre(id){const g=genre(id);if(!g)return vMissing();const c=catOf(id),list=sorted(inGenre(id));
-  return header(c.name,'#top')+`<h1>${esc(g.name)}</h1><p class="muted">${list.length} / ${cfg.target}冊　${list.length>=cfg.target?'達成済み':`あと${cfg.target-list.length}冊で達成`}</p>
-  <div style="--cc:${ccol(c)}">${bar(list.length,cfg.target)}</div><div style="height:18px"></div>
-  ${list.length?`<div class="rows">${list.map(b=>row(b)).join('')}</div>`:`<div class="empty">このジャンルの本はまだありません</div>`}
+  return header('読書ログ','#top')+`<h1>${esc(g.name)}<span class="cnt">${list.length} / ${cfg.target}</span></h1><p class="muted">${esc(c.name)}・${list.length>=cfg.target?'達成済み':`あと${cfg.target-list.length}冊で達成`}</p><div style="height:14px"></div>
+  ${list.length?`<div class="rows">${list.map(b=>row(b)).join('')}</div>`:`<button class="empty" data-act="add" data-g="${g.id}"><span class="plus">＋</span>このジャンルの本はまだありません。<br>タップして追加</button>`}
   <button class="fab" data-act="add" data-g="${g.id}">＋ ${esc(g.name)}に追加</button>`}
 function sectionHtml(key,label,b){const s=b[key]||{text:'',imgs:[]};
   return `<div class="sec"><div class="hd"><h2>${label}</h2><button class="btn" data-act="cap" data-k="${key}">キャプチャを貼る</button></div>
@@ -251,7 +255,7 @@ function vBook(id){const b=books.find(x=>x.id===id);if(!b)return vMissing();cons
   `<div class="hero"><div data-act="cover" title="表紙を変更">${cover(b)}<div class="muted" style="text-align:center;margin-top:6px">表紙を変更</div></div>
   <div><textarea class="ti" data-f="title" rows="1" placeholder="タイトル">${esc(b.title)}</textarea>
   <div class="fld"><label for="gs">ジャンル</label>${genreSelect('gs',b.genre)}</div></div></div>
-  <div class="fld"><label for="lk">リンク</label><div class="lk"><input class="in" id="lk" data-f="link" type="url" inputmode="url" placeholder="https://www.amazon.co.jp/dp/..." value="${esc(b.link)}">${safeUrl(b.link)?`<a href="${esc(b.link)}" target="_blank" rel="noopener">開く ↗</a>`:''}</div></div>
+  <div class="fld"><label for="lk">リンク</label><div class="lk"><input class="in" id="lk" data-f="link" type="url" inputmode="url" placeholder="https://www.amazon.co.jp/dp/..." value="${esc(b.link)}">${safeUrl(b.link)?`<a href="${esc(b.link)}" target="_blank" rel="noopener">開く${CHEV_R}</a>`:''}</div></div>
   <div class="fld"><label for="und">理解度</label><div class="und"><input type="range" id="und" min="0" max="100" step="5" value="${b.und||0}"><output id="undo">${b.und||0}%</output></div></div>
   <div class="fld"><span class="lb">読んだ回数</span><div class="ct"><button data-act="rd" data-d="-1" aria-label="1回減らす">−</button><output id="rdo">${b.reads||0}</output><button data-act="rd" data-d="1" aria-label="1回増やす">＋</button><span class="muted">回</span></div></div>
   ${sectionHtml('fact','ファクト',b)}${sectionHtml('memo','メモ',b)}
@@ -261,7 +265,6 @@ function vGoals(){const gi=curGoal();
   return header('目標','#top')+`<h1>目標</h1><p class="muted">上から順に挑戦します。達成するとトップに次の目標が表示されます。</p>`+
   cfg.goals.map((g,i)=>{const p=goalProg(g),done=p.v>=p.m;
     return `<div class="gi ${done?'done':i===gi?'cur':''}" data-gid="${g.id}"><div class="h"><span class="no">${done?'✓':i+1}</span><span class="lab">${esc(g.name||goalLabel(g))}</span><span class="bdg">${done?'達成':i===gi?'挑戦中':''} ${p.v}/${p.m}</span></div>
-    <div style="--cc:var(--acc)">${bar(p.v,p.m)}</div>
     <div class="ed"><select data-gf="type" aria-label="種類">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${g.type===k?'selected':''}>${v}</option>`).join('')}</select>
     <select data-gf="cat" aria-label="カテゴリ">${cfg.cats.map(c=>`<option value="${c.id}" ${g.cat===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
     ${g.type==='mastery'?`<label class="muted">理解度 <input type="number" data-gf="th" min="1" max="100" value="${g.th}">%以上</label><label class="muted"><input type="number" data-gf="n" min="1" max="99" value="${g.n}">冊</label>`:''}
@@ -270,8 +273,8 @@ function vGoals(){const gi=curGoal();
 function vSettings(){
   return header('設定','#top')+`<h1>設定</h1>
   <div class="fld"><span class="lb">1ジャンルの達成冊数（100%の基準）</span><div class="ct"><button data-act="tg" data-d="-1" aria-label="減らす">−</button><output>${cfg.target}</output><button data-act="tg" data-d="1" aria-label="増やす">＋</button><span class="muted">冊（それ以上も登録できます）</span></div></div>
-  <div class="sec"><div class="hd"><h2>目標</h2><a class="btn" href="#goals" style="display:grid;place-items:center;text-decoration:none">目標を編集 →</a></div><p class="muted">${cfg.goals.length}段階の目標が設定されています。</p></div>`+
-  cfg.cats.map(c=>`<div class="sec" data-cid="${c.id}"><div class="hd"><input class="in mincho" data-cf="name" value="${esc(c.name)}" aria-label="カテゴリ名" style="font-size:20px;font-weight:700;flex:1"><select class="in" data-cf="color" style="width:auto" aria-label="色"><option value="biz" ${c.color==='biz'?'selected':''}>藍</option><option value="lib" ${c.color==='lib'?'selected':''}>青緑</option></select><button class="ib" data-act="cdel" aria-label="カテゴリを削除">🗑</button></div>
+  <div class="sec"><div class="hd"><h2>目標</h2><a class="btn" href="#goals" style="display:flex;align-items:center;gap:2px;background:none;color:var(--link)">目標を編集${CHEV_R}</a></div><p class="muted">${cfg.goals.length}段階の目標が設定されています。</p></div>`+
+  cfg.cats.map(c=>`<div class="sec" data-cid="${c.id}"><div class="hd"><input class="in" data-cf="name" value="${esc(c.name)}" aria-label="カテゴリ名" style="font-size:20px;font-weight:700;flex:1"><select class="in" data-cf="color" style="width:auto" aria-label="色"><option value="biz" ${c.color==='biz'?'selected':''}>藍</option><option value="lib" ${c.color==='lib'?'selected':''}>青緑</option></select><button class="ib" data-act="cdel" aria-label="カテゴリを削除">🗑</button></div>
     <p class="muted">${c.genres.length}ジャンル</p><div class="chips">${c.genres.map(g=>`<span class="chip"><input value="${esc(g.name)}" data-gn="${g.id}" aria-label="ジャンル名"><button data-act="gnd" data-g="${g.id}" aria-label="${esc(g.name)}を削除">×</button></span>`).join('')}</div>
     <div class="addr"><input class="in" placeholder="新しいジャンル名" data-newg><button class="btn" data-act="gna">追加</button></div></div>`).join('')+
   `<div class="sec"><div class="addr"><input class="in" placeholder="新しいカテゴリ名" id="newc"><button class="btn" data-act="cadd">カテゴリを追加</button></div></div>
