@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2b3a8c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="読書ログ">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>読書ログ</title>
+<meta name="claude:search" content="ジャンルごとに読んだ本を記録し、段階的な読書目標の達成度を追う読書記録アプリ。本ごとに表紙、リンク、理解度、読んだ回数、ファクトとメモを残し、キャプチャ画像から文字を抽出できる。表紙が並ぶ本棚のような画面で、ブクログや読書メーターに近い個人用の読書管理ツール。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Old+Mincho:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 静かで個人的。自分だけの書斎ノート
+   IDEA: 図書館の貸出カードと本棚。表紙が並び、ジャンルは棚の札
+   PICTURE: 挑戦中の目標カード（大きな進捗）と、表紙の並ぶ棚
+   COLOUR and TYPE: 白地、墨色、藍(ビジネス)と青緑(教養)、朱の差し色 / 見出しZen Old Mincho、本文Zen Kaku Gothic New
+   LAYOUT: 720px幅の1カラム。スマホ前提、上から目標→検索→棚札→表紙棚 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#12141a);--ink:light-dark(#1b1c21,#eceae6);--sub:light-dark(#62656f,#a3a6ae);
+--line:light-dark(#e4e4e8,#2a2d36);--card:light-dark(#f5f5f7,#1b1e26);
+--biz:light-dark(#2b3a8c,#8f9df0);--lib:light-dark(#137a6b,#5fcab6);--acc:#e8452c;
+--goal:light-dark(#2b3a8c,#1d2552)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.app{max-width:720px;margin:0 auto;padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) 96px max(16px,env(safe-area-inset-left))}
+h1,h2,.mincho{font-family:"Zen Old Mincho",serif;font-weight:700;line-height:1.2;text-wrap:balance}
+h1{font-size:30px;margin:6px 0 4px}h2{font-size:20px;margin:28px 0 12px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}.btn{white-space:nowrap}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.top{display:flex;align-items:center;gap:8px;min-height:60px;position:sticky;top:0;background:var(--bg);z-index:5}
+.top .t{flex:1;font-weight:700;font-size:15px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:44px;height:44px;border:0;background:none;border-radius:12px;display:grid;place-items:center;font-size:20px}
+.ib:hover{background:var(--card)}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:700}
+.btn.p{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.d{color:var(--acc)}
+.muted{color:var(--sub);font-size:14px}
+/* goal */
+.goal{display:block;width:100%;text-align:left;border:0;border-radius:20px;padding:20px;background:var(--goal);color:#fff;position:relative;overflow:hidden}
+.goal .k{font-size:13px;opacity:.8}.goal .l{font-family:"Zen Old Mincho",serif;font-size:24px;line-height:1.3;margin:4px 0 14px;text-wrap:balance}
+.goal .row{display:flex;align-items:end;gap:12px}.goal .n{font-size:44px;font-weight:700;line-height:1}.goal .n small{font-size:16px;opacity:.8}
+.goal .steps{display:flex;gap:4px;margin-top:14px}.goal .steps i{flex:1;height:6px;border-radius:3px;background:#ffffff40}.goal .steps i.on{background:#fff}.goal .steps i.cur{background:var(--acc)}
+.goal .bar{flex:1;height:10px;border-radius:5px;background:#ffffff33;margin-bottom:8px}.goal .bar b{display:block;height:100%;border-radius:5px;background:var(--acc)}
+.goal .go{position:absolute;right:16px;top:16px;font-size:13px;opacity:.85}
+/* search */
+.search{position:relative;margin:16px 0 4px}.search input{width:100%;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 16px 0 42px;font-size:16px}
+.search span{position:absolute;left:14px;top:12px;color:var(--sub)}
+/* genres */
+.cat{display:flex;align-items:baseline;gap:8px;margin:24px 0 10px}.cat h2{margin:0}.cat .muted{margin-left:auto}
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.g{display:block;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 12px;min-height:64px;text-decoration:none;color:inherit}
+.g .nm{font-weight:700;font-size:15px}.g .c{font-size:13px;color:var(--sub);display:flex;justify-content:space-between}
+.mb{height:4px;border-radius:2px;background:var(--line);margin-top:6px}.mb b{display:block;height:100%;border-radius:2px;background:var(--cc)}
+.g.full{border-color:var(--cc)}.g.full .c{color:var(--cc);font-weight:700}
+/* shelf */
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:14px 12px}
+.bk{display:block;text-decoration:none;color:inherit}
+.cv{aspect-ratio:2/3;border-radius:4px 8px 8px 4px;overflow:hidden;background:var(--card);box-shadow:0 1px 0 var(--line),0 6px 14px -8px #0006;position:relative}
+.cv img{width:100%;height:100%;object-fit:cover;display:block}
+.ph{position:absolute;inset:0;padding:10px 8px 10px 14px;color:#fff;font-family:"Zen Old Mincho",serif;font-size:13px;line-height:1.35;background:var(--cc,#555);overflow:hidden;word-break:break-all}
+.ph::before{content:"";position:absolute;left:5px;top:0;bottom:0;width:2px;background:#ffffff40}
+.bk .tt{font-size:13px;line-height:1.4;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.empty{border:1.5px dashed var(--line);border-radius:16px;padding:24px;text-align:center;color:var(--sub)}
+/* list rows */
+.rows{display:grid;gap:10px}
+.rw{display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:center;padding:10px;border-radius:14px;background:var(--card);text-decoration:none;color:inherit}
+.rw .tt{font-weight:700;line-height:1.4}.rw .u{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub);margin-top:6px}
+.rw .u .mb{flex:1;margin:0;height:6px}.rw .u b{background:var(--cc)}
+.snip{font-size:13px;color:var(--sub);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+mark{background:#e8452c33;color:inherit;border-radius:2px}
+/* book detail */
+.hero{display:grid;grid-template-columns:132px 1fr;gap:18px;align-items:start;margin-top:4px}
+.hero .cv{cursor:pointer}
+.ti{width:100%;border:0;border-bottom:1px solid transparent;background:none;font-family:"Zen Old Mincho",serif;font-weight:700;font-size:24px;line-height:1.3;padding:2px 0;resize:none;field-sizing:content}
+.ti:hover,.ti:focus{border-bottom-color:var(--line);outline:none}
+.fld{display:grid;gap:6px;margin-top:14px}.fld>label,.lb{font-size:13px;color:var(--sub);font-weight:500}
+.in{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px;font-size:16px}
+.lk{display:flex;gap:8px}.lk a{flex:none;display:grid;place-items:center;padding:0 14px;border-radius:12px;background:var(--card);text-decoration:none;color:inherit;font-size:14px;font-weight:700;min-height:44px}
+.und{display:flex;align-items:center;gap:12px}.und output{font-size:28px;font-weight:700;min-width:3.2em;text-align:right;white-space:nowrap}
+input[type=range]{flex:1;accent-color:var(--cc);height:44px}
+.ct{display:flex;align-items:center;gap:6px}.ct button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:20px}
+.ct output{font-size:28px;font-weight:700;min-width:2.2em;text-align:center}
+.sec{margin-top:26px;border-top:1px solid var(--line);padding-top:16px}
+.sec .hd{display:flex;align-items:center;gap:8px}.sec .hd h2{margin:0;flex:1}
+textarea.in{min-height:140px;line-height:1.7;resize:vertical}
+.imgs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.imgs div{position:relative}
+.imgs img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:zoom-in;display:block}
+.imgs button{position:absolute;right:-6px;top:-6px;width:26px;height:26px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:14px;line-height:1}
+.st{font-size:13px;color:var(--acc);min-height:20px;margin-top:6px}
+/* goals & settings */
+.gi{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.gi.cur{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.gi .h{display:flex;gap:10px;align-items:center}.gi .no{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--card);font-weight:700;font-size:14px;flex:none}
+.gi.done .no{background:var(--ink);color:var(--bg)}.gi.cur .no{background:var(--acc);color:#fff}
+.gi .lab{flex:1;font-weight:700}.gi .bdg{font-size:12px;font-weight:700;color:var(--sub);white-space:nowrap}
+.gi .ed{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.gi .ed select,.gi .ed input{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 8px;font-size:16px}
+.gi .ed input{width:72px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{display:flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding-left:12px}
+.chip input{border:0;background:none;width:8em;min-height:40px;font-size:15px}.chip button{border:0;background:none;width:40px;height:40px;color:var(--sub)}
+.addr{display:flex;gap:8px;margin-top:10px}
+/* sheet */
+.ov{position:fixed;inset:0;background:#0008;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sh{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px 18px 24px}
+@media(min-width:600px){.ov{align-items:center}.sh{border-radius:20px}}
+.sh .cvp{width:110px;margin:8px auto 0;cursor:pointer}
+.big{max-width:96vw;max-height:90vh;border-radius:8px}
+.fab{position:fixed;right:max(16px,calc(50% - 344px));bottom:calc(20px + env(safe-area-inset-bottom));z-index:10;min-height:52px;padding:0 22px;border-radius:999px;border:0;background:var(--acc);color:#fff;font-weight:700;font-size:16px;box-shadow:0 8px 20px -6px #e8452c99}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;max-width:90vw}
+.note{font-size:13px;color:var(--sub);background:var(--card);border-radius:12px;padding:10px 12px;margin-top:10px}
+@media(max-width:420px){.hero{grid-template-columns:104px 1fr}.ti{font-size:20px}h1{font-size:26px}.goal .l{font-size:20px}}
+@media(prefers-reduced-motion:no-preference){.goal .bar b,.mb b{transition:width .5s ease}}
+</style>
+</head>
+<body>
+<div class="app" id="app"><div class="top"><span class="t">読書ログ</span></div><p class="muted">読み込み中…</p></div>
+<div id="layer"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid6=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-4);
+const safeUrl=u=>/^https:\/\//.test(u||'')||/^\/_blob\//.test(u||'')||/^data:image\//.test(u||'')?u:'';
+const LS='booklog-v1';
+
+const BIZ=['経営戦略','マーケティング','財務会計','リーダーシップ','意思決定','ゼネラルマネジメント','組織','アート','グラフィックデザイン','UXデザイン'];
+const LIB=['哲学','心理学','社会学','医学','工学','経済学','生物学','文化人類学','サブカル'];
+const defCfg=()=>({target:3,
+  cats:[{id:'biz',name:'ビジネス',color:'biz',genres:BIZ.map((n,i)=>({id:'b'+i,name:n}))},
+        {id:'lib',name:'教養',color:'lib',genres:LIB.map((n,i)=>({id:'l'+i,name:n}))}],
+  goals:[{id:'g1',type:'cover',cat:'biz'},{id:'g2',type:'cover',cat:'lib'},{id:'g3',type:'complete',cat:'biz'},
+         {id:'g4',type:'complete',cat:'lib'},{id:'g5',type:'mastery',cat:'biz',th:90,n:3},{id:'g6',type:'mastery',cat:'lib',th:90,n:3}]});
+
+let cfg=defCfg(), books=[], mode='loading';
+
+/* ---------- storage (IndexedDB、使えなければlocalStorage) ---------- */
+const idb=(()=>{let dbp=null;const open=()=>dbp||(dbp=new Promise((r,j)=>{const q=indexedDB.open('booklog',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)}));
+  const tx=(m,f)=>open().then(d=>new Promise((r,j)=>{const t=d.transaction('kv',m),st=t.objectStore('kv'),q=f(st);t.oncomplete=()=>r(q&&q.result);t.onerror=()=>j(t.error)}));
+  return{get:k=>tx('readonly',s=>s.get(k)),set:(k,v)=>tx('readwrite',s=>s.put(v,k))}})();
+let saveT,saving=Promise.resolve();
+function persist(){clearTimeout(saveT);saveT=setTimeout(()=>{const data={cfg,books,v:1};
+  saving=saving.then(()=>idb.set('state',data)).catch(()=>{try{localStorage.setItem(LS,JSON.stringify(data))}catch(e){toast('保存できませんでした。容量がいっぱいかもしれません')}})},400)}
+addEventListener('pagehide',()=>{if(saveT){clearTimeout(saveT);idb.set('state',{cfg,books,v:1}).catch(()=>{})}});
+const saveCfg=()=>persist();
+const saveBook=b=>{b.updated=Date.now();persist()};
+const delBook=b=>{books=books.filter(x=>x!==b);persist()};
+async function boot(){
+  let st=null;try{st=await idb.get('state')}catch(e){}
+  if(!st){try{st=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}}
+  if(st){cfg={...defCfg(),...st.cfg};books=st.books||[]}
+  mode='ready';render();
+  try{navigator.storage?.persist?.()}catch(e){}
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+/* ---------- model ---------- */
+const catOf=gid=>cfg.cats.find(c=>c.genres.some(g=>g.id===gid));
+const genre=gid=>{for(const c of cfg.cats){const g=c.genres.find(g=>g.id===gid);if(g)return g}return null};
+const inGenre=gid=>books.filter(b=>b.genre===gid);
+const ccol=c=>`var(--${c?.color||'biz'})`;
+const TYPES={cover:'各ジャンルを1冊ずつ網羅',complete:'100%（各ジャンル規定冊数）',mastery:'理解度◯%以上を◯冊'};
+function goalLabel(g){const c=cfg.cats.find(c=>c.id===g.cat);const n=c?c.name:'（削除されたカテゴリ）';
+  if(g.type==='cover')return `${n}を各ジャンル1冊ずつ網羅`;
+  if(g.type==='complete')return `${n}を100%にする（各${cfg.target}冊）`;
+  return `${n}で理解度${g.th}%以上の本を${g.n}冊`}
+function goalProg(g){const c=cfg.cats.find(c=>c.id===g.cat);if(!c)return{v:0,m:1,txt:'0'};
+  if(g.type==='cover'){const v=c.genres.filter(x=>inGenre(x.id).length>0).length;return{v,m:c.genres.length||1,unit:'ジャンル'}}
+  if(g.type==='complete'){const v=c.genres.reduce((s,x)=>s+Math.min(inGenre(x.id).length,cfg.target),0);return{v,m:(c.genres.length*cfg.target)||1,unit:'冊'}}
+  const ids=new Set(c.genres.map(x=>x.id));const v=Math.min(books.filter(b=>ids.has(b.genre)&&(b.und||0)>=g.th).length,g.n);return{v,m:g.n||1,unit:'冊'}}
+const curGoal=()=>cfg.goals.findIndex(g=>{const p=goalProg(g);return p.v<p.m});
+
+/* ---------- images ---------- */
+function shrink(blob,max,qual){return new Promise((res,rej)=>{const u=URL.createObjectURL(blob),im=new Image();
+  im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),cv=document.createElement('canvas');
+    cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+    URL.revokeObjectURL(u);cv.toBlob(b=>b?res(b):rej(),'image/jpeg',qual)};im.onerror=rej;im.src=u})}
+const toData=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+async function storeImg(file,max,qual){const b=await shrink(file,max,qual);
+  return toData(b)}
+const pickFile=()=>new Promise(r=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>r(i.files[0]||null);i.click()});
+
+/* ---------- OCR（Tesseract.js、同梱ファイルで動作） ---------- */
+let worker=null,ocrCb=null;
+const loadScript=src=>new Promise((r,j)=>{const s=document.createElement('script');s.src=src;s.onload=r;s.onerror=j;document.head.appendChild(s)});
+async function ocr(blob,cb){ocrCb=cb;const base=new URL('./',location.href).href;
+  if(!window.Tesseract)await loadScript(base+'tesseract.min.js');
+  if(!worker)worker=await Tesseract.createWorker('jpn+eng',1,{workerPath:base+'worker.min.js',corePath:base.slice(0,-1),langPath:base.slice(0,-1),logger:m=>ocrCb&&ocrCb(m)});
+  const {data}=await worker.recognize(blob);
+  const J='[\\u3000-\\u30ff\\u3400-\\u9fff\\uff00-\\uffef、。]';
+  return data.text.replace(new RegExp('('+J+')[ \\t]+(?='+J+')','g'),'$1').replace(/\n{3,}/g,'\n\n').trim()}
+
+/* ---------- ui helpers ---------- */
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+function cover(b,cls=''){const c=catOf(b.genre);const u=safeUrl(b.cover);
+  return `<div class="cv ${cls}" style="--cc:${ccol(c)}"><div class="ph">${esc(b.title||'無題')}</div>${u?`<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">`:''}</div>`}
+function bar(v,m){return `<div class="mb"><b style="width:${Math.round(Math.min(v/m,1)*100)}%"></b></div>`}
+const header=(title,back)=>`<div class="top">${back?`<a class="ib" href="${back}" aria-label="戻る">←</a>`:''}<span class="t">${esc(title)}</span>${back?'':'<a class="ib" href="#settings" aria-label="設定">⚙︎</a>'}</div>`;
+const sorted=arr=>[...arr].sort((a,b)=>(b.created||0)-(a.created||0));
+
+/* ---------- views ---------- */
+let qtext='';
+function vTop(){
+  const gi=curGoal(),g=cfg.goals[gi];
+  let goalHtml;
+  if(!cfg.goals.length)goalHtml=`<a class="goal" href="#goals"><div class="k">目標</div><div class="l">目標を設定しましょう</div><span class="go">設定 →</span></a>`;
+  else if(gi<0)goalHtml=`<a class="goal" href="#goals"><div class="k">すべての目標を達成</div><div class="l">${cfg.goals.length}段階すべてクリアしました</div><div class="steps">${cfg.goals.map(()=>'<i class="on"></i>').join('')}</div><span class="go">目標を見る →</span></a>`;
+  else{const p=goalProg(g);goalHtml=`<a class="goal" href="#goals" style="text-decoration:none"><div class="k">挑戦中の目標　${gi+1} / ${cfg.goals.length}</div><div class="l">${esc(g.name||goalLabel(g))}</div>
+    <div class="row"><div class="n">${p.v}<small> / ${p.m}${p.unit}</small></div><div class="bar"><b style="width:${Math.round(p.v/p.m*100)}%"></b></div></div>
+    <div class="steps">${cfg.goals.map((_,i)=>`<i class="${i<gi?'on':i===gi?'cur':''}"></i>`).join('')}</div><span class="go">目標を見る →</span></a>`}
+  return header('読書ログ')+goalHtml+
+  `<div class="search"><span>⌕</span><input id="q" type="search" placeholder="タイトル・メモ・ファクトを検索" value="${esc(qtext)}" autocomplete="off"></div>`+
+
+  `<div id="res">${qtext?vResults():vHome()}</div><button class="fab" data-act="add">＋ 本を追加</button>`}
+function vHome(){
+  const cats=cfg.cats.map(c=>{const full=c.genres.filter(g=>inGenre(g.id).length>=cfg.target).length;
+    return `<div class="cat"><h2>${esc(c.name)}</h2><span class="muted">${full} / ${c.genres.length} ジャンル達成</span></div>
+    <div class="gl">${c.genres.map(g=>{const n=inGenre(g.id).length;return `<a class="g ${n>=cfg.target?'full':''}" style="--cc:${ccol(c)}" href="#genre-${g.id}"><div class="nm">${esc(g.name)}</div><div class="c"><span>${n} / ${cfg.target}冊</span><span>${n>=cfg.target?'達成':''}</span></div>${bar(n,cfg.target)}</a>`}).join('')}</div>`}).join('');
+  const list=sorted(books);
+  return cats+`<h2>読んだ本 <span class="muted">${list.length}冊</span></h2>`+
+    (list.length?`<div class="shelf">${list.map(b=>`<a class="bk" href="#book-${b.id}">${cover(b)}<div class="tt">${esc(b.title||'無題')}</div></a>`).join('')}</div>`
+    :`<div class="empty">まだ本がありません。<br>右下の「＋ 本を追加」から1冊目を登録しましょう。</div>`)}
+function hl(text,q){const i=text.toLowerCase().indexOf(q.toLowerCase());if(i<0)return '';
+  const s=Math.max(0,i-24);return (s?'…':'')+esc(text.slice(s,i))+'<mark>'+esc(text.slice(i,i+q.length))+'</mark>'+esc(text.slice(i+q.length,i+q.length+60))}
+function vResults(){const ql=qtext.toLowerCase();
+  const r=sorted(books).filter(b=>[b.title,b.memo?.text,b.fact?.text].some(t=>(t||'').toLowerCase().includes(ql)));
+  return `<h2>検索結果 <span class="muted">${r.length}件</span></h2>`+(r.length?`<div class="rows">${r.map(b=>{
+    const where=(b.title||'').toLowerCase().includes(ql)?'':(b.fact?.text||'').toLowerCase().includes(ql)?'ファクト: '+hl(b.fact.text,qtext):'メモ: '+hl(b.memo.text,qtext);
+    return row(b,where)}).join('')}</div>`:`<div class="empty">「${esc(qtext)}」に一致する本はありません</div>`)}
+function row(b,snip=''){const c=catOf(b.genre),g=genre(b.genre);
+  return `<a class="rw" href="#book-${b.id}" style="--cc:${ccol(c)}">${cover(b)}<div><div class="tt">${esc(b.title||'無題')}</div>
+  ${snip?`<div class="snip">${snip}</div>`:`<div class="muted" style="font-size:13px">${esc(g?.name||'未分類')}・${b.reads||0}回読了</div>`}
+  <div class="u"><span>理解度</span><div class="mb"><b style="width:${b.und||0}%"></b></div><span>${b.und||0}%</span></div></div></a>`}
+function vGenre(id){const g=genre(id);if(!g)return vMissing();const c=catOf(id),list=sorted(inGenre(id));
+  return header(c.name,'#top')+`<h1>${esc(g.name)}</h1><p class="muted">${list.length} / ${cfg.target}冊　${list.length>=cfg.target?'達成済み':`あと${cfg.target-list.length}冊で達成`}</p>
+  <div style="--cc:${ccol(c)}">${bar(list.length,cfg.target)}</div><div style="height:18px"></div>
+  ${list.length?`<div class="rows">${list.map(b=>row(b)).join('')}</div>`:`<div class="empty">このジャンルの本はまだありません</div>`}
+  <button class="fab" data-act="add" data-g="${g.id}">＋ ${esc(g.name)}に追加</button>`}
+function sectionHtml(key,label,b){const s=b[key]||{text:'',imgs:[]};
+  return `<div class="sec"><div class="hd"><h2>${label}</h2><button class="btn" data-act="cap" data-k="${key}">キャプチャを貼る</button></div>
+  <div class="imgs">${(s.imgs||[]).map((u,i)=>safeUrl(u)?`<div><img src="${esc(u)}" alt="${label}のキャプチャ${i+1}" data-act="zoom"><button data-act="rmimg" data-k="${key}" data-i="${i}" aria-label="削除">×</button></div>`:'').join('')}</div>
+  <div class="st" id="st-${key}"></div>
+  <textarea class="in" data-f="${key}" placeholder="${key==='fact'?'本に書かれていた事実・データ・引用':'自分の考え・気づき・行動に移すこと'}">${esc(s.text)}</textarea></div>`}
+function vBook(id){const b=books.find(x=>x.id===id);if(!b)return vMissing();const c=catOf(b.genre);
+  return `<div style="--cc:${ccol(c)}">`+header(genre(b.genre)?.name||'本','#'+(genre(b.genre)?'genre-'+b.genre:'top'))+
+  `<div class="hero"><div data-act="cover" title="表紙を変更">${cover(b)}<div class="muted" style="text-align:center;margin-top:6px">表紙を変更</div></div>
+  <div><textarea class="ti" data-f="title" rows="1" placeholder="タイトル">${esc(b.title)}</textarea>
+  <div class="fld"><label for="gs">ジャンル</label>${genreSelect('gs',b.genre)}</div></div></div>
+  <div class="fld"><label for="lk">リンク</label><div class="lk"><input class="in" id="lk" data-f="link" type="url" inputmode="url" placeholder="https://www.amazon.co.jp/dp/..." value="${esc(b.link)}">${safeUrl(b.link)?`<a href="${esc(b.link)}" target="_blank" rel="noopener">開く ↗</a>`:''}</div></div>
+  <div class="fld"><label for="und">理解度</label><div class="und"><input type="range" id="und" min="0" max="100" step="5" value="${b.und||0}"><output id="undo">${b.und||0}%</output></div></div>
+  <div class="fld"><span class="lb">読んだ回数</span><div class="ct"><button data-act="rd" data-d="-1" aria-label="1回減らす">−</button><output id="rdo">${b.reads||0}</output><button data-act="rd" data-d="1" aria-label="1回増やす">＋</button><span class="muted">回</span></div></div>
+  ${sectionHtml('fact','ファクト',b)}${sectionHtml('memo','メモ',b)}
+  <div class="sec" style="display:flex;justify-content:flex-end"><button class="btn d" data-act="delbook">この本を削除</button></div></div>`}
+function genreSelect(id,val,extra=''){return `<select class="in" id="${id}" ${extra}>${cfg.cats.map(c=>`<optgroup label="${esc(c.name)}">${c.genres.map(g=>`<option value="${g.id}" ${g.id===val?'selected':''}>${esc(g.name)}</option>`).join('')}</optgroup>`).join('')}${val&&!genre(val)?'<option selected value="">未分類</option>':''}</select>`}
+function vGoals(){const gi=curGoal();
+  return header('目標','#top')+`<h1>目標</h1><p class="muted">上から順に挑戦します。達成するとトップに次の目標が表示されます。</p>`+
+  cfg.goals.map((g,i)=>{const p=goalProg(g),done=p.v>=p.m;
+    return `<div class="gi ${done?'done':i===gi?'cur':''}" data-gid="${g.id}"><div class="h"><span class="no">${done?'✓':i+1}</span><span class="lab">${esc(g.name||goalLabel(g))}</span><span class="bdg">${done?'達成':i===gi?'挑戦中':''} ${p.v}/${p.m}</span></div>
+    <div style="--cc:var(--acc)">${bar(p.v,p.m)}</div>
+    <div class="ed"><select data-gf="type" aria-label="種類">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${g.type===k?'selected':''}>${v}</option>`).join('')}</select>
+    <select data-gf="cat" aria-label="カテゴリ">${cfg.cats.map(c=>`<option value="${c.id}" ${g.cat===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
+    ${g.type==='mastery'?`<label class="muted">理解度 <input type="number" data-gf="th" min="1" max="100" value="${g.th}">%以上</label><label class="muted"><input type="number" data-gf="n" min="1" max="99" value="${g.n}">冊</label>`:''}
+    <button class="ib" data-act="gup" aria-label="上へ" ${i?'':'disabled'}>↑</button><button class="ib" data-act="gdown" aria-label="下へ" ${i<cfg.goals.length-1?'':'disabled'}>↓</button><button class="ib" data-act="gdel" aria-label="削除">🗑</button></div></div>`}).join('')+
+  `<button class="btn p" data-act="gadd" style="width:100%;margin-top:6px">＋ 目標を追加</button>`}
+function vSettings(){
+  return header('設定','#top')+`<h1>設定</h1>
+  <div class="fld"><span class="lb">1ジャンルの達成冊数（100%の基準）</span><div class="ct"><button data-act="tg" data-d="-1" aria-label="減らす">−</button><output>${cfg.target}</output><button data-act="tg" data-d="1" aria-label="増やす">＋</button><span class="muted">冊（それ以上も登録できます）</span></div></div>
+  <div class="sec"><div class="hd"><h2>目標</h2><a class="btn" href="#goals" style="display:grid;place-items:center;text-decoration:none">目標を編集 →</a></div><p class="muted">${cfg.goals.length}段階の目標が設定されています。</p></div>`+
+  cfg.cats.map(c=>`<div class="sec" data-cid="${c.id}"><div class="hd"><input class="in mincho" data-cf="name" value="${esc(c.name)}" aria-label="カテゴリ名" style="font-size:20px;font-weight:700;flex:1"><select class="in" data-cf="color" style="width:auto" aria-label="色"><option value="biz" ${c.color==='biz'?'selected':''}>藍</option><option value="lib" ${c.color==='lib'?'selected':''}>青緑</option></select><button class="ib" data-act="cdel" aria-label="カテゴリを削除">🗑</button></div>
+    <p class="muted">${c.genres.length}ジャンル</p><div class="chips">${c.genres.map(g=>`<span class="chip"><input value="${esc(g.name)}" data-gn="${g.id}" aria-label="ジャンル名"><button data-act="gnd" data-g="${g.id}" aria-label="${esc(g.name)}を削除">×</button></span>`).join('')}</div>
+    <div class="addr"><input class="in" placeholder="新しいジャンル名" data-newg><button class="btn" data-act="gna">追加</button></div></div>`).join('')+
+  `<div class="sec"><div class="addr"><input class="in" placeholder="新しいカテゴリ名" id="newc"><button class="btn" data-act="cadd">カテゴリを追加</button></div></div>
+  <div class="sec"><h2>バックアップ</h2><p class="muted">データはこの端末のブラウザにだけ保存されています。機種変更やブラウザのデータ削除に備えて、ときどき書き出してください。</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn p" data-act="export">ファイルに書き出す</button><button class="btn" data-act="import">ファイルから読み込む</button></div></div>`}
+const vMissing=()=>header('','#top')+`<div class="empty">見つかりませんでした</div>`;
+
+/* ---------- render / route ---------- */
+function render(){if(mode==='loading')return;const h=location.hash.slice(1);let html;
+  if(h.startsWith('genre-'))html=vGenre(h.slice(6));else if(h.startsWith('book-'))html=vBook(h.slice(5));
+  else if(h==='goals')html=vGoals();else if(h==='settings')html=vSettings();else html=vTop();
+  $('#app').innerHTML=html}
+let lastHash=location.hash;
+addEventListener('hashchange',()=>{const keep=lastHash===location.hash;lastHash=location.hash;render();if(!keep)scrollTo(0,0)});
+
+/* ---------- sheet & dialogs ---------- */
+function closeLayer(){$('#layer').innerHTML=''}
+function confirmBox(msg,ok,okl='削除する'){$('#layer').innerHTML=`<div class="ov" data-act="close"><div class="sh" role="dialog" aria-modal="true"><p style="margin:0 0 18px;font-weight:700">${esc(msg)}</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-act="close">やめる</button><button class="btn p" id="okb">${esc(okl)}</button></div></div></div>`;$('#okb').onclick=()=>{closeLayer();ok()}}
+let draft=null;
+const asinOf=u=>{const m=(u||'').match(/(?:\/dp\/|\/gp\/product\/|\/ASIN\/|[?&]asin=|\/d\/)([A-Z0-9]{10})/i);return m?m[1].toUpperCase():null};
+function openAdd(gid){draft={title:'',link:'',cover:'',genre:gid||cfg.cats[0]?.genres[0]?.id||''};drawAdd()}
+function drawAdd(){const d=draft;
+  $('#layer').innerHTML=`<div class="ov" data-act="close"><form class="sh" id="addf" role="dialog" aria-modal="true" aria-label="本を追加">
+  <h1 style="font-size:24px">本を追加</h1>
+  <div class="fld"><label for="al">Amazon / Kindleのリンク</label><input class="in" id="al" type="url" inputmode="url" placeholder="https://www.amazon.co.jp/dp/..." value="${esc(d.link)}"></div>
+  <div class="st" id="ast"></div>
+  <div class="cvp" data-act="acov">${cover({title:d.title||'表紙',cover:d.cover,genre:d.genre})}<div class="muted" style="text-align:center;margin-top:6px">${d.cover?'表紙を変更':'表紙画像を選ぶ'}</div></div>
+  <div class="fld"><label for="at">タイトル</label><input class="in" id="at" required value="${esc(d.title)}" placeholder="本のタイトル"></div>
+  <div class="fld"><label for="ag">ジャンル</label>${genreSelect('ag',d.genre)}</div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px"><button type="button" class="btn" data-act="close">やめる</button><button class="btn p">登録する</button></div></form></div>`}
+function titleFromUrl(u){try{const segs=new URL(u).pathname.split('/');const i=segs.findIndex(x=>/^(dp|gp)$/i.test(x));const sl=i>0?decodeURIComponent(segs[i-1]):'';
+  return sl&&sl!=='-'&&!/^[a-z]{2}$/.test(sl)?sl.replace(/-/g,' ').replace(/\s*(電子書籍|Kindle版?|単行本).*$/,'').trim():''}catch(e){return ''}}
+function tryCover(link){const a=asinOf(link),st=$('#ast');if(!st)return;
+  if(!draft.title){const t=titleFromUrl(link);if(t){draft.title=t;$('#at').value=t}}
+  if(!a){st.textContent=link?'リンクから本のIDを読み取れませんでした。表紙は画像で設定してください':'';return}
+  st.textContent='表紙を取得しています…';const u=`https://images-na.ssl-images-amazon.com/images/P/${a}.09.LZZZZZZZ.jpg`,im=new Image();
+  im.onload=()=>{if(im.naturalWidth>1){draft.cover=u;drawAdd();$('#ast').textContent='表紙を取得しました'}else st.textContent='表紙が見つかりませんでした。画像を選んでください'};
+  im.onerror=()=>{st.textContent='表紙を取得できませんでした。表紙のスクショを選ぶか貼り付けてください'};im.src=u}
+
+/* ---------- events ---------- */
+let curCap=null;
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act;
+  if(a==='close'){if(e.target===t)closeLayer();return}
+  const bid=location.hash.startsWith('#book-')?location.hash.slice(6):null,b=books.find(x=>x.id===bid);
+  if(a==='add')openAdd(t.dataset.g);
+  else if(a==='acov'){const f=await pickFile();if(f){draft.cover=await storeImg(f,480,.8);syncDraft();drawAdd()}}
+  else if(a==='cover'&&b){const f=await pickFile();if(f){b.cover=await storeImg(f,480,.8);saveBook(b);render()}}
+  else if(a==='rd'&&b){b.reads=Math.max(0,(b.reads||0)+ +t.dataset.d);$('#rdo').textContent=b.reads;saveBook(b)}
+  else if(a==='cap'&&b){curCap=t.dataset.k;const f=await pickFile();if(f)addCapture(b,t.dataset.k,f)}
+  else if(a==='rmimg'&&b){const s=b[t.dataset.k];s.imgs.splice(+t.dataset.i,1);saveBook(b);render()}
+  else if(a==='zoom'){$('#layer').innerHTML=`<div class="ov" data-act="close" style="align-items:center"><img class="big" src="${esc(t.src)}" alt="" data-act="close"></div>`}
+  else if(a==='delbook'&&b)confirmBox(`「${b.title||'無題'}」を削除しますか？元に戻せません。`,()=>{const g=b.genre;delBook(b);location.hash=genre(g)?'genre-'+g:'top'});
+  else if(a==='tg'){cfg.target=Math.max(1,cfg.target+ +t.dataset.d);saveCfg();render()}
+  else if(a==='gadd'){cfg.goals.push({id:'g'+uid6(),type:'mastery',cat:cfg.cats[0]?.id,th:90,n:3});saveCfg();render()}
+  else if(['gup','gdown','gdel'].includes(a)){const id=t.closest('[data-gid]').dataset.gid,i=cfg.goals.findIndex(g=>g.id===id);
+    if(a==='gdel')return confirmBox('この目標を削除しますか？',()=>{cfg.goals.splice(i,1);saveCfg();render()});
+    const j=a==='gup'?i-1:i+1;[cfg.goals[i],cfg.goals[j]]=[cfg.goals[j],cfg.goals[i]];saveCfg();render()}
+  else if(a==='gna'){const box=t.closest('[data-cid]'),inp=box.querySelector('[data-newg]'),n=inp.value.trim();if(!n)return inp.focus();
+    cfg.cats.find(c=>c.id===box.dataset.cid).genres.push({id:'x'+uid6(),name:n});saveCfg();render()}
+  else if(a==='gnd'){const g=genre(t.dataset.g),n=inGenre(g.id).length;
+    if(n)return toast(`「${g.name}」には${n}冊あります。先に本のジャンルを変えてください`);
+    confirmBox(`ジャンル「${g.name}」を削除しますか？`,()=>{for(const c of cfg.cats)c.genres=c.genres.filter(x=>x.id!==g.id);saveCfg();render()})}
+  else if(a==='cadd'){const n=$('#newc').value.trim();if(!n)return $('#newc').focus();cfg.cats.push({id:'c'+uid6(),name:n,color:'lib',genres:[]});saveCfg();render()}
+  else if(a==='cdel'){const c=cfg.cats.find(c=>c.id===t.closest('[data-cid]').dataset.cid);
+    if(c.genres.some(g=>inGenre(g.id).length))return toast('本が登録されているカテゴリは削除できません');
+    confirmBox(`カテゴリ「${c.name}」とそのジャンルを削除しますか？`,()=>{cfg.cats=cfg.cats.filter(x=>x!==c);saveCfg();render()})}
+  else if(a==='export'){const d=new Date(),ds=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+    const u=URL.createObjectURL(new Blob([JSON.stringify({app:'booklog',v:1,cfg,books})],{type:'application/json'}));
+    const l=document.createElement('a');l.href=u;l.download=`booklog_${ds}.json`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+  else if(a==='import'){const i=document.createElement('input');i.type='file';i.accept='application/json,.json';i.onchange=async()=>{const f=i.files[0];if(!f)return;
+    let d;try{d=JSON.parse(await f.text())}catch(_){return toast('読み込めないファイルです')}
+    if(!d||!d.cfg||!Array.isArray(d.books))return toast('読書ログのバックアップではないようです');
+    confirmBox(`いまのデータを、バックアップ（${d.books.length}冊）で置き換えますか？`,()=>{cfg={...defCfg(),...d.cfg};books=d.books;persist();toast('読み込みました');render()},'置き換える')};i.click()}
+});
+function syncDraft(){if(!draft||!$('#addf'))return;draft.title=$('#at').value;draft.link=$('#al').value;draft.genre=$('#ag').value}
+document.addEventListener('submit',e=>{if(e.target.id!=='addf')return;e.preventDefault();syncDraft();
+  const b={id:'k'+uid6(),title:draft.title.trim(),link:draft.link.trim(),cover:draft.cover,genre:draft.genre,und:0,reads:1,fact:{text:'',imgs:[]},memo:{text:'',imgs:[]},created:Date.now()};
+  books.push(b);saveBook(b);closeLayer();draft=null;location.hash='book-'+b.id});
+let lt;
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.id==='q'){qtext=t.value.trim();$('#res').innerHTML=qtext?vResults():vHome();return}
+  if(t.id==='al'){clearTimeout(lt);lt=setTimeout(()=>{syncDraft();tryCover(t.value.trim())},400);return}
+  if(t.id==='at'){draft.title=t.value;return}
+  const bid=location.hash.startsWith('#book-')?location.hash.slice(6):null,b=books.find(x=>x.id===bid);
+  if(b){if(t.id==='und'){b.und=+t.value;$('#undo').textContent=b.und+'%';saveBook(b)}
+    else if(t.dataset.f==='title'||t.dataset.f==='link'){b[t.dataset.f]=t.value;saveBook(b)}
+    else if(t.dataset.f){b[t.dataset.f]=b[t.dataset.f]||{text:'',imgs:[]};b[t.dataset.f].text=t.value;saveBook(b)}}
+  if(t.dataset.cf){const c=cfg.cats.find(c=>c.id===t.closest('[data-cid]').dataset.cid);c[t.dataset.cf]=t.value;saveCfg()}
+  if(t.dataset.gn){genre(t.dataset.gn).name=t.value;saveCfg()}
+  if(t.dataset.gf&&t.type==='number'){const g=cfg.goals.find(g=>g.id===t.closest('[data-gid]').dataset.gid);const v=parseInt(t.value);if(v>0){g[t.dataset.gf]=v;saveCfg()}}
+});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='gs'){const b=books.find(x=>x.id===location.hash.slice(6));if(b){b.genre=t.value;saveBook(b);render()}}
+  if(t.id==='ag'){syncDraft();drawAdd()}
+  if(t.dataset.gf&&t.tagName==='SELECT'){const g=cfg.goals.find(g=>g.id===t.closest('[data-gid]').dataset.gid);g[t.dataset.gf]=t.value;if(g.type==='mastery'){g.th=g.th||90;g.n=g.n||3}saveCfg();render()}
+  if(t.dataset.gf&&t.type==='number')render();
+  if(t.dataset.cf==='color'||t.dataset.gn)render();
+});
+document.addEventListener('focusin',e=>{const f=e.target.dataset?.f;if(f==='fact'||f==='memo')curCap=f});
+document.addEventListener('paste',async e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(!it)return;
+  const f=it.getAsFile();
+  if($('#addf')){e.preventDefault();syncDraft();draft.cover=await storeImg(f,480,.8);drawAdd();return}
+  const b=books.find(x=>x.id===location.hash.slice(6));if(b&&location.hash.startsWith('#book-')){e.preventDefault();addCapture(b,curCap||'memo',f)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLayer()});
+
+async function addCapture(b,key,file){const st=()=>$('#st-'+key);const set=t=>{const s=st();if(s)s.textContent=t};
+  b[key]=b[key]||{text:'',imgs:[]};b[key].imgs=b[key].imgs||[];
+  set('画像を保存しています…');
+  try{const url=await storeImg(file,1400,.72);b[key].imgs.push(url);saveBook(b);
+    const ta=document.querySelector(`[data-f="${key}"]`),keepText=ta?ta.value:b[key].text;render();set('文字を読み取っています…（初回は辞書の読み込みに少し時間がかかります）');
+    const text=await ocr(file,m=>{if(m.status==='recognizing text')set(`文字を読み取っています… ${Math.round(m.progress*100)}%`)});
+    if(!text){set('文字が見つかりませんでした');return}
+    b[key].text=(keepText?keepText.replace(/\s+$/,'')+'\n\n':'')+text;saveBook(b);
+    const ta2=document.querySelector(`[data-f="${key}"]`);if(ta2)ta2.value=b[key].text;set('文字を抽出しました。必要に応じて直してください')}
+  catch(err){console.error(err);set('文字の読み取りに失敗しました。画像は保存されています')}}
+
+boot();
+}
+</script>
+</body>
+</html>
