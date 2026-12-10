@@ -5,11 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2b3a8c">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="読書ログ">
+<meta name="apple-mobile-web-app-title" content="知識体系">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@100&display=swap&text=%E7%9F%A5%E8%AD%98%E4%BD%93%E7%B3%BB" rel="stylesheet">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<title>読書ログ</title>
+<title>知識体系</title>
 <meta name="claude:search" content="ジャンルごとに読んだ本を記録し、段階的な読書目標の達成度を追う読書記録アプリ。本ごとに表紙、リンク、理解度、読んだ回数、ファクトとメモを残し、キャプチャ画像から文字を抽出できる。表紙が並ぶ本棚のような画面で、ブクログや読書メーターに近い個人用の読書管理ツール。">
 <style>
 /* v2 — Apple.comの考え方：余白、無彩色、大きく太い見出し、角丸のグレータイル、青のリンク、シェブロン
@@ -33,6 +35,7 @@ button{cursor:pointer}a{color:inherit;text-decoration:none}.btn{white-space:nowr
   background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
 .top .t{flex:1;font-weight:700;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 0 0 4px;line-height:1.2}
 .top .t .cnt{font-size:15px}
+.top .brand{font-family:"M PLUS 1p","Yu Gothic","YuGothic","Hiragino Sans",sans-serif;font-weight:100;font-size:26px;letter-spacing:.12em}
 .top input.t{border:0;background:none;padding:6px 4px;border-radius:8px;min-width:0}.top input.t:focus{outline:none;background:var(--alt)}
 .top .back{width:40px;height:44px;display:grid;place-items:center;color:var(--ink);flex:none;margin-right:-4px}.top .back .chev{width:24px;height:24px}
 .hs{flex:1;position:relative}.hs input{width:100%;height:38px;border-radius:10px;border:0;background:var(--alt);padding:0 12px 0 36px;font-size:16px}
@@ -60,10 +63,9 @@ button{cursor:pointer}a{color:inherit;text-decoration:none}.btn{white-space:nowr
 .gl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .g{--f0:light-dark(#f5f5f7,#1c1c1e);--f1:light-dark(#d2d2d7,#3a3a3c);--f2:light-dark(#86868b,#636366);--f3:light-dark(#1d1d1f,#f5f5f7);
   position:relative;display:block;border-radius:14px;padding:12px;min-height:64px;overflow:hidden;color:var(--ink);
-  background:linear-gradient(90deg,var(--f) var(--p),var(--f0) var(--p))}
+  background:linear-gradient(90deg,var(--f2) var(--p),var(--f0) var(--p))}
 .g::before,.g::after{content:"";position:absolute;top:0;bottom:0;width:2px;background:var(--bg)}
 .g::before{left:calc(33.333% - 1px)}.g::after{left:calc(66.666% - 1px)}
-.g.l3{color:var(--bg)}
 .g .nm{position:relative;z-index:1;font-weight:700;font-size:14px;line-height:1.35;word-break:break-all}
 .g .c{font-size:13px;font-weight:700;margin-left:6px;opacity:.65;white-space:nowrap}
 /* shelf */
@@ -130,7 +132,7 @@ textarea.in{min-height:150px;line-height:1.75;resize:vertical}
 </style>
 </head>
 <body>
-<div class="app" id="app"><div class="top"><span class="t">読書ログ</span></div><p class="muted">読み込み中…</p></div>
+<div class="app" id="app"><div class="top"><span class="t brand">知識体系</span></div><p class="muted">読み込み中…</p></div>
 <div id="layer"></div>
 <script>
 {
@@ -218,7 +220,7 @@ const GEAR_SVG='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stro
 // back付き：シェブロンの横にページタイトル（黒・太字）。inner はタイトル部分のHTML
 const header=(title,back,inner)=>back?`<div class="top"><a class="back" href="${back}" aria-label="戻る">${CHEV_L}</a>${inner||`<h1 class="t">${title}</h1>`}</div>`
   :(sOpen||qtext)?`<div class="top"><div class="hs">${SEARCH_SVG}<input id="q" type="search" placeholder="タイトル・著者・ファクト・示唆を検索" value="${esc(qtext)}" autocomplete="off" aria-label="検索"></div><button class="cancel" data-act="scancel">キャンセル</button></div>`
-  :`<div class="top"><span class="t">${esc(title)}</span><button class="ib" data-act="sopen" aria-label="検索">${SEARCH_SVG.replace('<svg','<svg width="21" height="21"')}</button><a class="ib" href="#settings" aria-label="設定">${GEAR_SVG}</a></div>`;
+  :`<div class="top"><span class="t brand">${esc(title)}</span><button class="ib" data-act="sopen" aria-label="検索">${SEARCH_SVG.replace('<svg','<svg width="21" height="21"')}</button><a class="ib" href="#settings" aria-label="設定">${GEAR_SVG}</a></div>`;
 const sorted=arr=>[...arr].sort((a,b)=>(b.created||0)-(a.created||0));
 
 /* ---------- views ---------- */
@@ -229,10 +231,10 @@ function vTop(){
   if(!cfg.goals.length)goalHtml=`<a class="goal" href="#goals"><span class="l">目標を設定しましょう</span></a>`;
   else if(gi<0)goalHtml=`<a class="goal" href="#goals"><span class="l">${cfg.goals.length}段階すべての目標を達成しました</span><span class="s6">${cfg.goals.length}/${cfg.goals.length}</span></a>`;
   else{const p=goalProg(g);goalHtml=`<a class="goal" href="#goals" aria-label="目標の詳細"><span class="l">${esc(g.name||goalLabel(g))}<span class="gc"><b>${p.v}</b>/${p.m}${p.unit}</span></span><span class="s6">${gi+1}/${cfg.goals.length}</span></a>`}
-  return header('読書ログ')+(qtext?'':goalHtml)+
+  return header('知識体系')+(qtext?'':goalHtml)+
   `<div id="res">${qtext?vResults():vHome()}</div><button class="fab" data-act="add">＋ 本を追加</button>`}
 function gcard(g,c){const n=inGenre(g.id).length,lv=Math.min(n,3);
-  return `<a class="g l${lv}" style="--p:${lv/3*100}%;--f:var(--f${lv})" href="#genre-${g.id}" aria-label="${esc(g.name)} ${n}冊"><div class="nm">${esc(g.name)}<span class="c">${n}</span></div></a>`}
+  return `<a class="g l${lv}" style="--p:${lv/3*100}%" href="#genre-${g.id}" aria-label="${esc(g.name)} ${n}冊"><div class="nm">${esc(g.name)}<span class="c">${n}</span></div></a>`}
 function vHome(){
   const cats=cfg.cats.map(c=>{const done=c.genres.filter(g=>inGenre(g.id).length>=cfg.target).length,tot=c.genres.length;
     return `<div class="cat"><h2>${esc(c.name)}</h2><div class="cbar" role="img" aria-label="${done}/${tot}ジャンル達成"><b style="width:${tot?done/tot*100:0}%"></b></div><span class="cn">${done}/${tot}</span></div>
@@ -359,7 +361,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
     const l=document.createElement('a');l.href=u;l.download=`booklog_${ds}.json`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
   else if(a==='import'){const i=document.createElement('input');i.type='file';i.accept='application/json,.json';i.onchange=async()=>{const f=i.files[0];if(!f)return;
     let d;try{d=JSON.parse(await f.text())}catch(_){return toast('読み込めないファイルです')}
-    if(!d||!d.cfg||!Array.isArray(d.books))return toast('読書ログのバックアップではないようです');
+    if(!d||!d.cfg||!Array.isArray(d.books))return toast('知識体系のバックアップではないようです');
     confirmBox(`いまのデータを、バックアップ（${d.books.length}冊）で置き換えますか？`,()=>{cfg={...defCfg(),...d.cfg};books=d.books;persist();toast('読み込みました');render()},'置き換える')};i.click()}
 });
 function syncDraft(){if(!draft||!$('#addf'))return;draft.title=$('#at').value;draft.author=$('#aa').value;draft.link=$('#al').value;draft.genre=$('#ag').value}
